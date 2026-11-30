@@ -1,6 +1,7 @@
 import type { DatasetRecord, SearchRequest } from '../../src/api/contract';
+import { parseFilter } from '../../src/api/filterTokens';
 import { createDatasetFixture } from './datasetFactory';
-import { matchesFilters, matchesQuery, parseFilter, searchDatasets } from './searchEngine';
+import { matchesFilters, matchesQuery, searchDatasets } from './searchEngine';
 
 const fixture = createDatasetFixture(991, 80);
 const sample = fixture[0];

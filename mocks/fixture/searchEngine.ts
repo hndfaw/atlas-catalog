@@ -1,4 +1,5 @@
 import type { DatasetRecord, FacetCounts, FacetValue, FilterKind, SearchRequest, SearchResponse } from '../../src/api/contract';
+import { FILTER_KINDS, parseFilter } from '../../src/api/filterTokens';
 
 const FILTER_FIELDS: Record<FilterKind, (dataset: DatasetRecord) => string> = {
   owner: (dataset) => dataset.owner.id,
@@ -15,15 +16,6 @@ const FACET_LABELS: Record<FilterKind, string> = {
   platform: 'Platform',
   classification: 'Classification',
 };
-
-export function parseFilter(filter: string): { kind: FilterKind; value: string } | null {
-  const separator = filter.indexOf(':');
-  if (separator < 1) return null;
-  const kind = filter.slice(0, separator) as FilterKind;
-  const value = filter.slice(separator + 1);
-  if (!(kind in FILTER_FIELDS) || !value) return null;
-  return { kind, value };
-}
 
 export function matchesQuery(dataset: DatasetRecord, query: string): boolean {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -90,8 +82,6 @@ function sortDatasets(datasets: DatasetRecord[], sort: SearchRequest['sort'], qu
   else result.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return result;
 }
-
-const FILTER_KINDS: FilterKind[] = ['owner', 'tag', 'domain', 'platform', 'classification'];
 
 export function searchDatasets(datasets: DatasetRecord[], request: SearchRequest): SearchResponse {
   const base = datasets.filter((dataset) => matchesQuery(dataset, request.query));
