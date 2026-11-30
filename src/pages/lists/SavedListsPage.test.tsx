@@ -46,4 +46,14 @@ describe('saved list pages', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Find a saved list' }), { target: { value: 'no matching list' } });
     expect(screen.getByRole('status')).toHaveTextContent('No saved lists match your search');
   });
+
+  it('filters datasets inside a saved collection by name', async () => {
+    render(<SavedListDetailPage id={savedLists[0].id} />);
+    await screen.findByRole('heading', { name: savedLists[0].name });
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find datasets in this list' }), { target: { value: datasets[0].name } });
+    expect(screen.getByRole('link', { name: datasets[0].name })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: datasets[1].name })).not.toBeInTheDocument();
+    expect(screen.getByText('Showing 1 of 7 datasets')).toHaveAttribute('aria-live', 'polite');
+  });
 });
