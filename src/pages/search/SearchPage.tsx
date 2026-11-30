@@ -48,12 +48,7 @@ export default function SearchPage() {
           <div className="search-filters__heading">
             <h2>Filters</h2>
             {state.filters.length > 0 && (
-              <button type="button" className="clear-filters" onClick={() => {
-                state.filters.forEach((filter) => {
-                  const [kind, ...valueParts] = filter.split(':');
-                  void eventStore.toggleFilter(kind as 'owner' | 'tag' | 'domain' | 'platform' | 'classification', valueParts.join(':'));
-                });
-              }}>
+              <button type="button" className="clear-filters" onClick={() => void eventStore.clearFilters()}>
                 Clear all
               </button>
             )}

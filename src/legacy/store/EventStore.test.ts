@@ -101,6 +101,27 @@ describe('legacy search event store', () => {
     store.dispose();
   });
 
+  it('clears all selected filters in one page-reset search', async () => {
+    resetUrl('?f=owner%3Aowner-test&f=tag%3Aquality&sort=name&page=4');
+    const requests: SearchRequest[] = [];
+    const events: SearchPerformedPayload[] = [];
+    const store = new EventStore({
+      search: async (request) => {
+        requests.push(request);
+        return response(request);
+      },
+      analytics: (payload) => events.push(payload),
+      listenForHistory: false,
+    });
+
+    await store.clearFilters();
+
+    expect(store.getSnapshot().state).toMatchObject({ filters: [], page: 1 });
+    expect(requests).toHaveLength(1);
+    expect(events).toEqual([{ query: '', filterCount: 0, page: 1, source: 'facet' }]);
+    store.dispose();
+  });
+
   it('keeps the current page when the sort order changes', async () => {
     resetUrl('?sort=updated&page=3');
     const store = new EventStore({ search: async (request) => response(request), listenForHistory: false });

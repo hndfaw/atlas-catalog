@@ -76,6 +76,11 @@ export class EventStore {
     return this.commitState({ ...this.snapshot.state, filters, page: 1 }, 'facet');
   }
 
+  clearFilters(): Promise<void> {
+    if (this.snapshot.state.filters.length === 0) return Promise.resolve();
+    return this.commitState({ ...this.snapshot.state, filters: [], page: 1 }, 'facet');
+  }
+
   setSort(sort: SearchState['sort']): Promise<void> {
     return this.commitState({ ...this.snapshot.state, sort }, 'facet');
   }
