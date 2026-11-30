@@ -15,11 +15,11 @@ public descriptions of the [Polaris Research Engineer role](https://www.google.c
 
 ## Status
 
-The starting codebase and exact task prompt are published here. The public
-rubric, agent-run results, and failure analysis will follow after the private
-grader and reference solution are ready. Hidden tests and the reference solution
-will remain in a separate private repository and can be shared with reviewers
-on request.
+The starting codebase, exact task prompt, and [human rubric](eval/RUBRIC.md)
+are published here. Agent-run results and failure analysis will follow after
+the private grader and reference solution are ready. Hidden tests and the
+reference solution will remain in a separate private repository and can be
+shared with reviewers on request.
 
 ## The task
 
