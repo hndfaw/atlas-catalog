@@ -25,4 +25,10 @@ module.exports = {
     'react/prop-types': 'off',
     '@typescript-eslint/no-explicit-any': 'off',
   },
+  overrides: [
+    {
+      files: ['e2e/**/*.ts'],
+      rules: { 'testing-library/prefer-screen-queries': 'off' },
+    },
+  ],
 };
