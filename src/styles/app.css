@@ -77,6 +77,9 @@ h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.035em; line-height: 1.
 .facet-option input { accent-color: #0c66e4; height: 15px; margin: 0; width: 15px; }
 .facet-option__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .facet-option__count { color: #626f86; font-variant-numeric: tabular-nums; }
+.facet-search input { background: #fff; border: 1px solid #a5adba; border-radius: 4px; color: #172b4d; font-size: 11px; min-width: 0; padding: 7px 8px; width: 100%; }
+.facet-more { background: transparent; border: 0; color: #0747a6; cursor: pointer; font-size: 11px; justify-self: start; padding: 4px 0; }
+.facet-more:hover { text-decoration: underline; }
 .facet-empty { color: #626f86; font-size: 12px; }
 .search-results { min-width: 0; }
 .search-results__topline { align-items: center; color: #626f86; display: flex; font-size: 13px; justify-content: space-between; margin: 0 0 10px; }

@@ -76,4 +76,26 @@ describe('legacy facet sidebar', () => {
     render(<FacetSidebar facets={{ ...facets, platform: [] }} filters={[]} loading={false} onToggle={vi.fn()} />);
     expect(screen.getByText('No values available')).toBeInTheDocument();
   });
+
+  it('shows more facet values on request and can collapse the list again', () => {
+    const manyTags = Array.from({ length: 11 }, (_, index) => ({ value: `tag-${index + 1}`, label: `Tag ${index + 1}`, count: 11 - index }));
+    render(<FacetSidebar facets={{ ...facets, tag: manyTags }} filters={[]} loading={false} onToggle={vi.fn()} />);
+
+    expect(screen.getAllByRole('checkbox', { name: /^Tag \d+ \(/ })).toHaveLength(8);
+    fireEvent.click(screen.getByRole('button', { name: 'Show 3 more' }));
+    expect(screen.getAllByRole('checkbox', { name: /^Tag \d+ \(/ })).toHaveLength(11);
+    fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(screen.getAllByRole('checkbox', { name: /^Tag \d+ \(/ })).toHaveLength(8);
+  });
+
+  it('filters a long facet group by label and value', () => {
+    const manyTags = Array.from({ length: 11 }, (_, index) => ({ value: `tag-${index + 1}`, label: `Tag ${index + 1}`, count: 11 - index }));
+    render(<FacetSidebar facets={{ ...facets, tag: manyTags }} filters={[]} loading={false} onToggle={vi.fn()} />);
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search tags values' }), { target: { value: 'TAG-11' } });
+    expect(screen.getByRole('checkbox', { name: 'Tag 11 (1)' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Tag 1 (11)' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search tags values' }), { target: { value: 'missing' } });
+    expect(screen.getByText('No values match this search')).toBeInTheDocument();
+  });
 });
