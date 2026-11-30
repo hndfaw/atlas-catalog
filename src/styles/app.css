@@ -221,6 +221,9 @@ h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.035em; line-height: 1.
 .owner-datasets__heading { align-items: baseline; display: flex; justify-content: space-between; margin-bottom: 16px; }
 .owner-datasets__heading h2 { font-size: 18px; margin: 0; }
 .owner-datasets__heading > span { color: #626f86; font-size: 12px; }
+.owner-filters { align-items: end; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.owner-filters label { color: #44546f; display: grid; font-size: 11px; gap: 6px; }
+.owner-filters input, .owner-filters select { background: #fff; border: 1px solid #a5adba; border-radius: 5px; color: #172b4d; min-width: 190px; padding: 8px 10px; }
 .facet-index-page, .facet-value-page { margin: 0 auto; max-width: 1180px; padding: 32px clamp(20px, 5vw, 72px) 72px; }
 .facet-index-page h1, .facet-value-page h1 { font-size: clamp(28px, 4vw, 38px); margin: 0 0 10px; }
 .facet-index-page__intro { color: #44546f; font-size: 14px; margin: 0 0 24px; }
