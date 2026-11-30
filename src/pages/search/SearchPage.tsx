@@ -8,6 +8,7 @@ import { ResultList } from '../../components/results/ResultList';
 import { SortControl } from '../../components/results/SortControl';
 import { SearchResultCount } from '../../components/results/SearchResultCount';
 import { ActiveFilterChips } from '../../components/results/ActiveFilterChips';
+import { SearchHelp } from './SearchHelp';
 
 export default function SearchPage() {
   const snapshot = useSyncExternalStore(eventStore.subscribe, eventStore.getSnapshot, eventStore.getSnapshot);
@@ -36,6 +37,7 @@ export default function SearchPage() {
       </div>
 
       <QueryBar query={state.query} onSearch={(query, source) => void eventStore.searchFromQuery(query, source)} />
+      <SearchHelp />
 
       <div className="search-summary-row">
         <SearchResultCount total={snapshot.total} loading={snapshot.loading} />
@@ -66,7 +68,7 @@ export default function SearchPage() {
             <span>{snapshot.loading ? 'Updating results' : `${formatNumber(snapshot.total)} results`}</span>
             <span className="search-results__page-size">20 per page</span>
           </div>
-          <ResultList datasets={snapshot.results} loading={snapshot.loading} error={snapshot.error} />
+          <ResultList datasets={snapshot.results} loading={snapshot.loading} error={snapshot.error} query={state.query} />
           {snapshot.total > 0 && (
             <Paginator
               page={state.page}

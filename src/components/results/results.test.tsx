@@ -3,6 +3,7 @@ import { createDatasetFixture } from '../../../mocks/fixture/datasetFactory';
 import { ResultCard } from './ResultCard';
 import { ResultList } from './ResultList';
 import { SortControl } from './SortControl';
+import { HighlightText } from './HighlightText';
 
 const dataset = createDatasetFixture(121, 1)[0];
 
@@ -25,6 +26,17 @@ describe('search result display', () => {
   it('marks certified datasets', () => {
     render(<ResultCard dataset={{ ...dataset, certified: true }} />);
     expect(screen.getByText('Certified')).toBeInTheDocument();
+  });
+
+  it('highlights query terms in result names and descriptions', () => {
+    render(<ResultCard dataset={dataset} query={dataset.name.split('-')[0]} />);
+    expect(screen.getAllByRole('mark').length).toBeGreaterThan(0);
+  });
+
+  it('leaves result text unchanged when there is no active query', () => {
+    render(<HighlightText text="Daily Billing Events" query="" />);
+    expect(screen.getByText('Daily Billing Events')).toBeInTheDocument();
+    expect(screen.queryByRole('mark')).not.toBeInTheDocument();
   });
 
   it('shows loading state when no prior results exist', () => {

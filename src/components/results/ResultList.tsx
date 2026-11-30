@@ -6,10 +6,11 @@ interface ResultListProps {
   datasets: DatasetRecord[];
   loading: boolean;
   error: string | null;
+  query?: string;
 }
 
-export function ResultList({ datasets, loading, error }: ResultListProps) {
-  const cards = useMemo(() => datasets.map((dataset) => <ResultCard key={dataset.urn} dataset={dataset} />), [datasets]);
+export function ResultList({ datasets, loading, error, query = '' }: ResultListProps) {
+  const cards = useMemo(() => datasets.map((dataset) => <ResultCard key={dataset.urn} dataset={dataset} query={query} />), [datasets, query]);
 
   if (loading && datasets.length === 0) {
     return <div className="result-state" role="status">Loading datasets…</div>;
