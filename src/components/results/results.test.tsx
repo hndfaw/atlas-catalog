@@ -18,6 +18,7 @@ describe('search result display', () => {
     render(<ResultCard dataset={dataset} />);
     expect(screen.getByText(dataset.description)).toBeInTheDocument();
     expect(screen.getByText(dataset.owner.displayName)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: dataset.owner.displayName })).toHaveAttribute('href', `/owners/${encodeURIComponent(dataset.owner.id)}`);
     dataset.tags.slice(0, 5).forEach((tag) => expect(screen.getByText(tag)).toBeInTheDocument());
   });
 

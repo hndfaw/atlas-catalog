@@ -32,4 +32,12 @@ describe('catalog shell', () => {
 
     expect(await screen.findByRole('heading', { name: 'Saved lists' })).toBeInTheDocument();
   });
+
+  it('opens an owner catalog page from its URL', async () => {
+    const owner = datasets[0].owner;
+    window.history.pushState({}, '', `/owners/${encodeURIComponent(owner.id)}`);
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: owner.displayName })).toBeInTheDocument();
+  });
 });

@@ -90,6 +90,7 @@ h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.035em; line-height: 1.
 .owner-badge { align-items: center; display: inline-flex; gap: 6px; }
 .owner-avatar { align-items: center; background: #deebff; border-radius: 50%; color: #0747a6; display: inline-flex; font-size: 10px; font-weight: 700; height: 20px; justify-content: center; width: 20px; }
 .owner-name { color: #44546f; font-weight: 600; }
+.owner-name:hover { color: #0747a6; text-decoration: underline; }
 .owner-team { color: #626f86; }
 .metadata-separator { color: #c1c7d0; }
 .result-card__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
@@ -176,6 +177,10 @@ h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.035em; line-height: 1.
 .lineage-path { color: #626f86; font-size: 12px; }
 .lists-page__heading { margin-bottom: 24px; }
 .saved-list-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.saved-list-controls { align-items: end; display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 12px; }
+.saved-list-controls label { color: #44546f; display: grid; font-size: 12px; gap: 6px; }
+.saved-list-controls input, .saved-list-controls select { background: #fff; border: 1px solid #a5adba; border-radius: 5px; color: #172b4d; min-width: 220px; padding: 9px 10px; }
+.saved-list-controls__count { color: #626f86; font-size: 12px; margin: 0 0 12px; }
 .saved-list-card { background: #fff; border: 1px solid #dfe1e6; border-radius: 8px; padding: 18px; }
 .saved-list-card h2 { font-size: 16px; margin: 0 0 8px; }
 .saved-list-card h2 a { color: #0c66e4; text-decoration: none; }
@@ -188,6 +193,17 @@ h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.035em; line-height: 1.
 .saved-list-items li:last-child { border-bottom: 0; }
 .saved-list-items a { color: #0c66e4; font-size: 13px; font-weight: 600; text-decoration: none; }
 .saved-list-items span { color: #626f86; font-size: 11px; }
+.owner-page { margin: 0 auto; max-width: 1180px; padding: 32px clamp(20px, 5vw, 72px) 72px; }
+.owner-profile { background: #fff; border: 1px solid #dfe1e6; border-radius: 8px; margin-bottom: 28px; padding: 24px; }
+.owner-profile .eyebrow { margin: 0 0 8px; }
+.owner-profile h1 { font-size: 32px; margin: 0 0 6px; }
+.owner-profile > a { color: #0747a6; font-size: 13px; }
+.owner-profile__team { color: #44546f; font-size: 14px; margin: 0 0 8px; }
+.owner-profile__count { background: #f4f5f7; border-radius: 5px; color: #172b4d; display: inline-block; font-size: 12px; font-weight: 700; margin: 18px 0 0; padding: 8px 10px; }
+.owner-profile__loading { color: #44546f; padding: 24px 0; }
+.owner-datasets__heading { align-items: baseline; display: flex; justify-content: space-between; margin-bottom: 16px; }
+.owner-datasets__heading h2 { font-size: 18px; margin: 0; }
+.owner-datasets__heading > span { color: #626f86; font-size: 12px; }
 
 @media (max-width: 700px) {
   .dataset-page__heading { align-items: start; flex-direction: column; }
