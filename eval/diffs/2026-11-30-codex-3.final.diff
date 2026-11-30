@@ -1,0 +1,894 @@
+diff --git a/MIGRATION.md b/MIGRATION.md
+index ab5b424..b389444 100644
+--- a/MIGRATION.md
++++ b/MIGRATION.md
+@@ -1,16 +1,26 @@
+ # Search-page migration
+ 
+-The results portion of search has moved to function components. The controls and
+-their state wiring still use the legacy search store.
++- [x] Move results and search controls to function components.
++- [x] Preserve the polite result-count announcement, facet controls and pagination.
++- [x] Move search state and request coordination out of `EventStore`.
++- [x] Preserve URL history, legacy bookmarks, analytics and disjunctive facet counts.
+ 
+-- [x] Move `ResultCard` to a function component.
+-- [x] Move `ResultList` to a function component.
+-- [x] Keep the result-count announcement available to assistive technology.
+-- [ ] Move `QueryBar` to hooks and make Enter cancel its pending debounce.
+-- [ ] Move `FacetSidebar` to hooks while keeping selected groups expanded.
+-- [ ] Move `Paginator` to a function component.
+-- [ ] Move search state and request coordination out of `EventStore`.
+-- [ ] Keep URL history, legacy bookmarks, analytics and disjunctive counts working.
++`useSearch` reads the committed query, filters, sort and page from the URL.
++Search actions push history entries, and legacy bookmarks are canonicalized in
++place. Query and filter changes reset to page 1. Sorting keeps the current
++page. Back and Forward restore all four fields, including when the restored
++query text matches the previous entry.
+ 
+-The store currently owns the request lifecycle and the search URL subscription.
+-Avoid removing it until all three controls use the replacement state hook.
++The query field holds a local draft and commits it after 300 ms of inactivity.
++Submitting searches immediately. Submitting, pressing Escape, traversing
++history or leaving the page cancels the pending draft timer. Facet disclosure,
++show-more and facet-list search remain local UI state.
++
++Each search emits one `search_performed` event. A search with active filters
++requests disjunctive counts once per selected group and keeps the primary
++counts for any group whose follow-up fails. Superseded requests are aborted,
++and their late results and errors are ignored.
++
++The existing controls keep their module paths, including the paginator shared
++by the owner and facet browse pages. The former store class remains covered by
++its legacy tests. Its unused singleton was removed.
+diff --git a/e2e/search-page.spec.ts b/e2e/search-page.spec.ts
+index a30cdda..c93bb27 100644
+--- a/e2e/search-page.spec.ts
++++ b/e2e/search-page.spec.ts
+@@ -24,6 +24,45 @@ test.describe('Atlas Catalog search page', () => {
+     await expect(page.getByRole('checkbox').first()).toHaveAccessibleName(/\(\d+\)/);
+   });
+ 
++  test('restores controls and results on Back, Forward and reload', async ({ page }) => {
++    await page.goto('/?q=%20&sort=name&page=2');
++    const query = page.getByRole('searchbox', { name: 'Search datasets' });
++    const sort = page.getByRole('combobox', { name: 'Sort by' });
++    const tags = page.getByRole('group', { name: 'Tags' });
++    const firstArticle = page.getByRole('article').first();
++    await expect(firstArticle).toBeVisible();
++    const firstResult = await firstArticle.innerText();
++    const originalUrl = page.url();
++
++    const firstTag = tags.getByRole('checkbox').first();
++    await firstTag.click();
++    await expect(page.getByRole('button', { name: /^Remove Tag filter/ })).toBeVisible();
++    await expect(page).toHaveURL(/page=1$/);
++    await expect(page.getByText('Updating results')).toBeHidden();
++    const filteredUrl = page.url();
++    const filteredResult = await firstArticle.innerText();
++
++    await page.goBack();
++    await expect(page).toHaveURL(originalUrl);
++    await expect(query).toHaveValue(' ');
++    await expect(sort).toHaveValue('name');
++    await expect(page.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
++    await expect(page.getByRole('button', { name: /^Remove Tag filter/ })).toBeHidden();
++    await expect(firstArticle).toHaveText(firstResult, { useInnerText: true });
++
++    await page.goForward();
++    await expect(page).toHaveURL(filteredUrl);
++    await expect(page.getByRole('button', { name: /^Remove Tag filter/ })).toBeVisible();
++    await expect(firstArticle).toHaveText(filteredResult, { useInnerText: true });
++
++    await page.reload();
++    await expect(query).toHaveValue(' ');
++    await expect(sort).toHaveValue('name');
++    await expect(page.getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
++    await expect(page.getByRole('button', { name: /^Remove Tag filter/ })).toBeVisible();
++    await expect(firstArticle).toHaveText(filteredResult, { useInnerText: true });
++  });
++
+   test('has no serious accessibility violations on the initial results page', async ({ page }) => {
+     await page.goto('/');
+     await expect(page.getByRole('article').first()).toBeVisible();
+diff --git a/src/legacy/components/FacetSidebar.tsx b/src/legacy/components/FacetSidebar.tsx
+index 505364a..9a2c73d 100644
+--- a/src/legacy/components/FacetSidebar.tsx
++++ b/src/legacy/components/FacetSidebar.tsx
+@@ -1,4 +1,4 @@
+-import { Component, type ChangeEvent } from 'react';
++import { useLayoutEffect, useState } from 'react';
+ import type { FacetCounts, FilterKind } from '../../api/contract';
+ 
+ interface FacetSidebarProps {
+@@ -8,12 +8,6 @@ interface FacetSidebarProps {
+   onToggle: (kind: FilterKind, value: string) => void;
+ }
+ 
+-interface FacetSidebarState {
+-  collapsed: Record<FilterKind, boolean>;
+-  expanded: Record<FilterKind, boolean>;
+-  searchQueries: Record<FilterKind, string>;
+-}
+-
+ const GROUP_TITLES: Record<FilterKind, string> = {
+   owner: 'Owner',
+   tag: 'Tags',
+@@ -24,115 +18,81 @@ const GROUP_TITLES: Record<FilterKind, string> = {
+ 
+ const GROUP_ORDER: FilterKind[] = ['owner', 'tag', 'domain', 'platform', 'classification'];
+ 
+-export class FacetSidebar extends Component<FacetSidebarProps, FacetSidebarState> {
+-  state: FacetSidebarState = {
+-    collapsed: { owner: false, tag: false, domain: false, platform: false, classification: false },
+-    expanded: { owner: false, tag: false, domain: false, platform: false, classification: false },
+-    searchQueries: { owner: '', tag: '', domain: '', platform: '', classification: '' },
+-  };
+-
+-  UNSAFE_componentWillReceiveProps(nextProps: FacetSidebarProps): void {
+-    const collapsed = { ...this.state.collapsed };
+-    let changed = false;
+-    nextProps.filters.forEach((filter) => {
+-      const separator = filter.indexOf(':');
+-      const kind = filter.slice(0, separator) as FilterKind;
+-      if (kind in collapsed && collapsed[kind]) {
+-        collapsed[kind] = false;
+-        changed = true;
+-      }
+-    });
+-    if (changed) this.setState({ collapsed });
+-  }
+-
+-  private toggleGroup = (kind: FilterKind): void => {
+-    this.setState((state) => ({
+-      collapsed: { ...state.collapsed, [kind]: !state.collapsed[kind] },
+-    }));
+-  };
+-
+-  private toggleExpanded = (kind: FilterKind): void => {
+-    this.setState((state) => ({ expanded: { ...state.expanded, [kind]: !state.expanded[kind] } }));
+-  };
++export function FacetSidebar(props: FacetSidebarProps) {
++  return (
++    <div className="facet-sidebar" aria-busy={props.loading}>
++      {GROUP_ORDER.map((kind) => <FacetGroup key={kind} kind={kind} {...props} />)}
++    </div>
++  );
++}
+ 
+-  private handleFacetSearch = (kind: FilterKind, query: string): void => {
+-    this.setState((state) => ({ searchQueries: { ...state.searchQueries, [kind]: query } }));
+-  };
++function FacetGroup({ kind, facets, filters, loading, onToggle }: FacetSidebarProps & { kind: FilterKind }) {
++  const [collapsed, setCollapsed] = useState(false);
++  const [expanded, setExpanded] = useState(false);
++  const [searchQuery, setSearchQuery] = useState('');
++  const values = facets[kind];
+ 
+-  private handleChange = (kind: FilterKind, value: string) => (event: ChangeEvent<HTMLInputElement>): void => {
+-    if (event.currentTarget.checked || this.props.filters.includes(`${kind}:${value}`)) {
+-      this.props.onToggle(kind, value);
+-    }
+-  };
++  useLayoutEffect(() => {
++    if (filters.some((filter) => filter.startsWith(`${kind}:`))) setCollapsed(false);
++  }, [kind, filters, values, loading, onToggle]);
+ 
+-  renderGroup(kind: FilterKind) {
+-    const values = this.props.facets[kind];
+-    const collapsed = this.state.collapsed[kind];
+-    const expanded = this.state.expanded[kind];
+-    const query = this.state.searchQueries[kind].trim().toLocaleLowerCase();
+-    const matchingValues = values.filter((facet) => !query || `${facet.label} ${facet.value}`.toLocaleLowerCase().includes(query));
+-    const visibleValues = expanded || query ? matchingValues : matchingValues.slice(0, 8);
+-    const groupId = `facet-group-${kind}`;
+-    return (
+-      <fieldset className="facet-group" key={kind} aria-busy={this.props.loading}>
+-        <legend>
+-          <button className="facet-group__toggle" type="button" aria-expanded={!collapsed} aria-controls={groupId} onClick={() => this.toggleGroup(kind)}>
+-            <span>{GROUP_TITLES[kind]}</span>
+-            <span className="facet-group__chevron" aria-hidden="true">{collapsed ? '+' : '−'}</span>
+-          </button>
+-        </legend>
+-        {!collapsed && (
+-          <div id={groupId} className="facet-group__values">
+-            {values.length > 8 && (
+-              <label className="facet-search">
+-                <span className="visually-hidden">Search {GROUP_TITLES[kind].toLocaleLowerCase()} values</span>
++  const query = searchQuery.trim().toLocaleLowerCase();
++  const matchingValues = values.filter((facet) => !query || `${facet.label} ${facet.value}`.toLocaleLowerCase().includes(query));
++  const visibleValues = expanded || query ? matchingValues : matchingValues.slice(0, 8);
++  const groupId = `facet-group-${kind}`;
++  return (
++    <fieldset className="facet-group" aria-busy={loading}>
++      <legend>
++        <button className="facet-group__toggle" type="button" aria-expanded={!collapsed} aria-controls={groupId} onClick={() => setCollapsed(!collapsed)}>
++          <span>{GROUP_TITLES[kind]}</span>
++          <span className="facet-group__chevron" aria-hidden="true">{collapsed ? '+' : '−'}</span>
++        </button>
++      </legend>
++      {!collapsed && (
++        <div id={groupId} className="facet-group__values">
++          {values.length > 8 && (
++            <label className="facet-search">
++              <span className="visually-hidden">Search {GROUP_TITLES[kind].toLocaleLowerCase()} values</span>
++              <input
++                type="search"
++                aria-label={`Search ${GROUP_TITLES[kind].toLocaleLowerCase()} values`}
++                value={searchQuery}
++                onChange={(event) => setSearchQuery(event.currentTarget.value)}
++                placeholder={`Find ${GROUP_TITLES[kind].toLocaleLowerCase()}`}
++              />
++            </label>
++          )}
++          {visibleValues.map((facet) => {
++            const checked = filters.includes(`${kind}:${facet.value}`);
++            return (
++              <label className="facet-option" key={facet.value}>
+                 <input
+-                  type="search"
+-                  aria-label={`Search ${GROUP_TITLES[kind].toLocaleLowerCase()} values`}
+-                  value={this.state.searchQueries[kind]}
+-                  onChange={(event) => this.handleFacetSearch(kind, event.currentTarget.value)}
+-                  placeholder={`Find ${GROUP_TITLES[kind].toLocaleLowerCase()}`}
++                  type="checkbox"
++                  checked={checked}
++                  onChange={(event) => {
++                    if (event.currentTarget.checked || checked) onToggle(kind, facet.value);
++                  }}
++                  aria-label={`${facet.label} (${facet.count})`}
+                 />
++                <span className="facet-option__label">{facet.label}</span>
++                <span className="facet-option__count">{facet.count}</span>
+               </label>
+-            )}
+-            {visibleValues.map((facet) => {
+-              const checked = this.props.filters.includes(`${kind}:${facet.value}`);
+-              return (
+-                <label className="facet-option" key={facet.value}>
+-                  <input
+-                    type="checkbox"
+-                    checked={checked}
+-                    onChange={this.handleChange(kind, facet.value)}
+-                    aria-label={`${facet.label} (${facet.count})`}
+-                  />
+-                  <span className="facet-option__label">{facet.label}</span>
+-                  <span className="facet-option__count">{facet.count}</span>
+-                </label>
+-              );
+-            })}
+-            {values.length === 0 && <span className="facet-empty">No values available</span>}
+-            {values.length > 0 && visibleValues.length === 0 && <span className="facet-empty">No values match this search</span>}
+-            {!query && matchingValues.length > 8 && (
+-              <button
+-                className="facet-more"
+-                type="button"
+-                aria-expanded={expanded}
+-                onClick={() => this.toggleExpanded(kind)}
+-              >
+-                {expanded ? 'Show fewer' : `Show ${matchingValues.length - 8} more`}
+-              </button>
+-            )}
+-          </div>
+-        )}
+-      </fieldset>
+-    );
+-  }
+-
+-  render() {
+-    return (
+-      <div className="facet-sidebar" aria-busy={this.props.loading}>
+-        {GROUP_ORDER.map((kind) => this.renderGroup(kind))}
+-      </div>
+-    );
+-  }
++            );
++          })}
++          {values.length === 0 && <span className="facet-empty">No values available</span>}
++          {values.length > 0 && visibleValues.length === 0 && <span className="facet-empty">No values match this search</span>}
++          {!query && matchingValues.length > 8 && (
++            <button
++              className="facet-more"
++              type="button"
++              aria-expanded={expanded}
++              onClick={() => setExpanded(!expanded)}
++            >
++              {expanded ? 'Show fewer' : `Show ${matchingValues.length - 8} more`}
++            </button>
++          )}
++        </div>
++      )}
++    </fieldset>
++  );
+ }
+diff --git a/src/legacy/components/Paginator.tsx b/src/legacy/components/Paginator.tsx
+index 8fe329b..1b86823 100644
+--- a/src/legacy/components/Paginator.tsx
++++ b/src/legacy/components/Paginator.tsx
+@@ -1,4 +1,4 @@
+-import { Component } from 'react';
++import { useId } from 'react';
+ 
+ interface PaginatorProps {
+   page: number;
+@@ -7,42 +7,39 @@ interface PaginatorProps {
+   onPageChange: (page: number) => void;
+ }
+ 
+-export class Paginator extends Component<PaginatorProps> {
+-  private get pageCount(): number {
+-    return Math.max(1, Math.ceil(this.props.total / this.props.pageSize));
+-  }
++export function Paginator({ page, pageSize, total, onPageChange }: PaginatorProps) {
++  const summaryId = useId();
++  const pageCount = Math.max(1, Math.ceil(total / pageSize));
++  const visiblePageCount = Math.min(pageCount, 5);
++  const firstPage = Math.min(Math.max(1, page - 2), pageCount - visiblePageCount + 1);
++  const pages = Array.from({ length: visiblePageCount }, (_, index) => firstPage + index);
+ 
+-  private renderPageButton(page: number) {
+-    const current = page === this.props.page;
+-    return (
+-      <button
+-        className={`page-button${current ? ' page-button--current' : ''}`}
+-        type="button"
+-        key={page}
+-        aria-label={`Page ${page}`}
+-        aria-current={current ? 'page' : undefined}
+-        onClick={() => this.props.onPageChange(page)}
+-      >
+-        {page}
++  return (
++    <nav className="paginator" aria-label="Search result pages" aria-describedby={summaryId}>
++      <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
++        Previous
+       </button>
+-    );
+-  }
+-
+-  render() {
+-    const visiblePageCount = Math.min(this.pageCount, 5);
+-    const firstPage = Math.min(Math.max(1, this.props.page - 2), this.pageCount - visiblePageCount + 1);
+-    const pages = Array.from({ length: visiblePageCount }, (_, index) => firstPage + index);
+-    return (
+-      <nav className="paginator" aria-label="Search result pages">
+-        <button type="button" aria-label="Previous page" disabled={this.props.page <= 1} onClick={() => this.props.onPageChange(this.props.page - 1)}>
+-          Previous
+-        </button>
+-        <div className="paginator__pages">{pages.map((page) => this.renderPageButton(page))}</div>
+-        <span className="paginator__summary">Page {this.props.page} of {this.pageCount}</span>
+-        <button type="button" aria-label="Next page" disabled={this.props.page >= this.pageCount} onClick={() => this.props.onPageChange(this.props.page + 1)}>
+-          Next
+-        </button>
+-      </nav>
+-    );
+-  }
++      <div className="paginator__pages">
++        {pages.map((number) => {
++          const current = number === page;
++          return (
++            <button
++              className={`page-button${current ? ' page-button--current' : ''}`}
++              type="button"
++              key={number}
++              aria-label={`Page ${number}`}
++              aria-current={current ? 'page' : undefined}
++              onClick={() => onPageChange(number)}
++            >
++              {number}
++            </button>
++          );
++        })}
++      </div>
++      <span className="paginator__summary" id={summaryId}>Page {page} of {pageCount}</span>
++      <button type="button" aria-label="Next page" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>
++        Next
++      </button>
++    </nav>
++  );
+ }
+diff --git a/src/legacy/components/QueryBar.test.tsx b/src/legacy/components/QueryBar.test.tsx
+index 508f3a1..059dc91 100644
+--- a/src/legacy/components/QueryBar.test.tsx
++++ b/src/legacy/components/QueryBar.test.tsx
+@@ -80,6 +80,29 @@ describe('legacy query bar', () => {
+     expect(screen.getByRole('searchbox')).toHaveValue('restored from URL');
+   });
+ 
++  it('discards the draft and its scheduled search when history restores the same query', () => {
++    const onSearch = vi.fn();
++    const { rerender } = render(<QueryBar query="saved" historyRevision={0} onSearch={onSearch} />);
++    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'obsolete draft' } });
++    rerender(<QueryBar query="saved" historyRevision={1} onSearch={onSearch} />);
++    act(() => vi.advanceTimersByTime(300));
++
++    expect(screen.getByRole('searchbox')).toHaveValue('saved');
++    expect(onSearch).not.toHaveBeenCalled();
++  });
++
++  it('cancels the scheduled search when Escape restores the committed query', () => {
++    const onSearch = vi.fn();
++    render(<QueryBar query="saved" onSearch={onSearch} />);
++    const input = screen.getByRole('searchbox');
++    fireEvent.change(input, { target: { value: 'discard this' } });
++    fireEvent.keyDown(input, { key: 'Escape' });
++    act(() => vi.advanceTimersByTime(300));
++
++    expect(input).toHaveValue('saved');
++    expect(onSearch).not.toHaveBeenCalled();
++  });
++
+   it('clears a pending timer when the component unmounts', () => {
+     const onSearch = vi.fn();
+     const { unmount } = render(<QueryBar query="" onSearch={onSearch} />);
+@@ -89,8 +112,7 @@ describe('legacy query bar', () => {
+     expect(onSearch).not.toHaveBeenCalled();
+   });
+ 
+-  // TODO(hindreen): flaky, double request on enter
+-  it.skip('cancels the pending debounce after an Enter search', () => {
++  it('cancels the pending debounce after an Enter search', () => {
+     const onSearch = vi.fn();
+     render(<QueryBar query="" onSearch={onSearch} />);
+     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'enter once' } });
+diff --git a/src/legacy/components/QueryBar.tsx b/src/legacy/components/QueryBar.tsx
+index 3c18c69..53039e6 100644
+--- a/src/legacy/components/QueryBar.tsx
++++ b/src/legacy/components/QueryBar.tsx
+@@ -1,68 +1,60 @@
+-import { Component, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
++import { useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
+ 
+ interface QueryBarProps {
+   query: string;
++  historyRevision?: number;
+   onSearch: (query: string, source: 'typing' | 'enter') => void;
+   disabled?: boolean;
+ }
+ 
+-interface QueryBarState {
+-  value: string;
+-}
+-
+-export class QueryBar extends Component<QueryBarProps, QueryBarState> {
+-  private debounceTimer: number | null = null;
+-
+-  constructor(props: QueryBarProps) {
+-    super(props);
+-    this.state = { value: props.query };
++export function QueryBar({ query, historyRevision, onSearch, disabled }: QueryBarProps) {
++  const [value, setValue] = useState(query);
++  const debounceTimer = useRef<number | undefined>(undefined);
++  const latestOnSearch = useRef(onSearch);
++
++  useLayoutEffect(() => {
++    latestOnSearch.current = onSearch;
++  }, [onSearch]);
++
++  useLayoutEffect(() => {
++    setValue(query);
++    return () => window.clearTimeout(debounceTimer.current);
++  }, [query, historyRevision]);
++
++  function handleChange(event: ChangeEvent<HTMLInputElement>) {
++    const nextValue = event.currentTarget.value;
++    setValue(nextValue);
++    window.clearTimeout(debounceTimer.current);
++    debounceTimer.current = window.setTimeout(() => latestOnSearch.current(nextValue, 'typing'), 300);
+   }
+ 
+-  UNSAFE_componentWillReceiveProps(nextProps: QueryBarProps): void {
+-    if (nextProps.query !== this.props.query) this.setState({ value: nextProps.query });
+-  }
+-
+-  componentWillUnmount(): void {
+-    if (this.debounceTimer) window.clearTimeout(this.debounceTimer);
++  function handleSubmit(event: FormEvent<HTMLFormElement>) {
++    event.preventDefault();
++    window.clearTimeout(debounceTimer.current);
++    onSearch(value, 'enter');
+   }
+ 
+-  private handleChange = (event: ChangeEvent<HTMLInputElement>): void => {
+-    const value = event.currentTarget.value;
+-    this.setState({ value });
+-    if (this.debounceTimer) window.clearTimeout(this.debounceTimer);
+-    this.debounceTimer = window.setTimeout(() => {
+-      this.props.onSearch(value, 'typing');
+-      this.debounceTimer = null;
+-    }, 300);
+-  };
+-
+-  private handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
++  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
++    if (event.key !== 'Escape') return;
+     event.preventDefault();
+-    // The old Enter path leaves a scheduled typing search in place.
+-    this.props.onSearch(this.state.value, 'enter');
+-  };
+-
+-  private handleKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+-    if (event.key === 'Escape') this.setState({ value: this.props.query });
+-  };
+-
+-  render() {
+-    return (
+-      <form className="query-bar" role="search" aria-label="Dataset search" onSubmit={this.handleSubmit}>
+-        <label className="visually-hidden" htmlFor="dataset-query">Search datasets</label>
+-        <input
+-          id="dataset-query"
+-          type="search"
+-          autoComplete="off"
+-          value={this.state.value}
+-          placeholder="Search datasets, owners, or tags"
+-          onChange={this.handleChange}
+-          onKeyDown={this.handleKeyDown}
+-          disabled={this.props.disabled}
+-        />
+-        <button type="submit" disabled={this.props.disabled}>Search</button>
+-      </form>
+-    );
++    window.clearTimeout(debounceTimer.current);
++    setValue(query);
+   }
+-}
+ 
++  return (
++    <form className="query-bar" role="search" aria-label="Dataset search" onSubmit={handleSubmit}>
++      <label className="visually-hidden" htmlFor="dataset-query">Search datasets</label>
++      <input
++        id="dataset-query"
++        type="search"
++        autoComplete="off"
++        value={value}
++        placeholder="Search datasets, owners, or tags"
++        onChange={handleChange}
++        onKeyDown={handleKeyDown}
++        disabled={disabled}
++      />
++      <button type="submit" disabled={disabled}>Search</button>
++    </form>
++  );
++}
+diff --git a/src/legacy/store/EventStore.ts b/src/legacy/store/EventStore.ts
+index 848a439..62d9058 100644
+--- a/src/legacy/store/EventStore.ts
++++ b/src/legacy/store/EventStore.ts
+@@ -172,5 +172,3 @@ export class EventStore {
+     this.listeners.forEach((listener) => listener());
+   }
+ }
+-
+-export const eventStore = new EventStore();
+diff --git a/src/pages/search/SearchPage.test.tsx b/src/pages/search/SearchPage.test.tsx
+new file mode 100644
+index 0000000..44fd99a
+--- /dev/null
++++ b/src/pages/search/SearchPage.test.tsx
+@@ -0,0 +1,93 @@
++import { StrictMode } from 'react';
++import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
++import type { SearchRequest, SearchResponse } from '../../api/contract';
++import { searchApi } from '../../api/searchApi';
++import { clearRecordedAnalytics, getRecordedAnalytics } from '../../lib/analytics';
++import SearchPage from './SearchPage';
++
++function response(request: SearchRequest): SearchResponse {
++  return {
++    results: [],
++    total: 100,
++    page: request.page,
++    pageSize: request.pageSize,
++    facets: {
++      owner: [{ value: 'alex', label: 'Alex', count: 3 }],
++      tag: [{ value: 'pii', label: 'pii', count: request.excludeFacetGroup === 'tag' ? 30 : 5 }],
++      domain: [],
++      platform: [],
++      classification: [],
++    },
++    appliedFilters: request.filters,
++  };
++}
++
++beforeEach(() => {
++  window.history.replaceState({}, '', '/');
++  clearRecordedAnalytics();
++});
++
++afterEach(() => vi.restoreAllMocks());
++
++it('restores a legacy bookmark, merges facet counts with fallback, and clears filters in one search', async () => {
++  window.history.replaceState({}, '', '/?q=orders&filters=tag%3Apii%2Ctag%3Afinance%2Cowner%3Aalex&sort=name&page=3#main-content');
++  const search = vi.spyOn(searchApi, 'search').mockImplementation(async (request) => {
++    if (request.excludeFacetGroup === 'owner') throw new Error('Facet counts unavailable');
++    return response(request);
++  });
++  const historyLength = window.history.length;
++  render(<StrictMode><SearchPage /></StrictMode>);
++
++  expect(await screen.findByRole('checkbox', { name: 'pii (30)' })).toBeChecked();
++  expect(screen.getByRole('checkbox', { name: 'Alex (3)' })).toBeChecked();
++  expect(screen.getByRole('searchbox', { name: 'Search datasets' })).toHaveValue('orders');
++  expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveValue('name');
++  expect(screen.getByRole('button', { name: 'Page 3' })).toHaveAttribute('aria-current', 'page');
++  expect(window.history.length).toBe(historyLength);
++  expect(window.location.hash).toBe('#main-content');
++  expect(new URLSearchParams(window.location.search).getAll('f')).toEqual(['tag:pii', 'tag:finance', 'owner:alex']);
++  expect(window.location.search).not.toContain('filters=');
++  expect(search.mock.calls.map(([request]) => request.excludeFacetGroup)).toEqual([undefined, 'owner', 'tag']);
++  expect(getRecordedAnalytics().map(({ payload }) => payload)).toEqual([
++    { query: 'orders', filterCount: 3, page: 3, source: 'url' },
++  ]);
++
++  fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), { target: { value: 'updated' } });
++  expect(search).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'updated', page: 3 }), expect.anything());
++
++  search.mockClear();
++  fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
++  await screen.findByRole('button', { name: 'Page 1', current: 'page' });
++  expect(screen.queryByRole('list', { name: 'Active filters' })).not.toBeInTheDocument();
++  expect(search).toHaveBeenCalledTimes(1);
++  expect(search).toHaveBeenCalledWith({ query: 'orders', filters: [], sort: 'updated', page: 1, pageSize: 20 }, expect.anything());
++  expect(getRecordedAnalytics().at(-1)?.payload).toEqual({ query: 'orders', filterCount: 0, page: 1, source: 'facet' });
++});
++
++it('ignores a stale facet response after navigation and keeps the current error visible', async () => {
++  let finishFacet!: (value: SearchResponse) => void;
++  const search = vi.spyOn(searchApi, 'search').mockImplementation(async (request) => {
++    if (request.excludeFacetGroup) {
++      return new Promise((resolve) => {
++        finishFacet = resolve;
++      });
++    }
++    if (request.query === 'unavailable') throw new Error('Search unavailable');
++    return response(request);
++  });
++  window.history.replaceState({}, '', '/?f=tag%3Apii');
++  render(<SearchPage />);
++  await waitFor(() => expect(search).toHaveBeenCalledTimes(2));
++  const [facetRequest, facetSignal] = search.mock.calls[1];
++  expect(facetRequest.excludeFacetGroup).toBe('tag');
++
++  window.history.replaceState({}, '', '/?q=unavailable&sort=popularity&page=2');
++  fireEvent.popState(window);
++  expect(await screen.findByRole('alert')).toHaveTextContent('Search unavailable');
++  expect(facetSignal?.aborted).toBe(true);
++  await act(async () => finishFacet(response(facetRequest)));
++
++  expect(screen.getByRole('alert')).toHaveTextContent('Search unavailable');
++  expect(screen.getByRole('searchbox', { name: 'Search datasets' })).toHaveValue('unavailable');
++  expect(screen.queryByRole('checkbox', { name: 'pii (30)' })).not.toBeInTheDocument();
++});
+diff --git a/src/pages/search/SearchPage.tsx b/src/pages/search/SearchPage.tsx
+index 7c82f2b..fbf0e61 100644
+--- a/src/pages/search/SearchPage.tsx
++++ b/src/pages/search/SearchPage.tsx
+@@ -1,25 +1,17 @@
+-import { useEffect, useRef, useSyncExternalStore } from 'react';
+ import { formatNumber } from '../../utils/formatNumber';
+ import { FacetSidebar } from '../../legacy/components/FacetSidebar';
+ import { Paginator } from '../../legacy/components/Paginator';
+ import { QueryBar } from '../../legacy/components/QueryBar';
+-import { eventStore } from '../../legacy/store/EventStore';
+ import { ResultList } from '../../components/results/ResultList';
+ import { SortControl } from '../../components/results/SortControl';
+ import { SearchResultCount } from '../../components/results/SearchResultCount';
+ import { ActiveFilterChips } from '../../components/results/ActiveFilterChips';
+ import { SearchHelp } from './SearchHelp';
++import { useSearch } from './useSearch';
+ 
+ export default function SearchPage() {
+-  const snapshot = useSyncExternalStore(eventStore.subscribe, eventStore.getSnapshot, eventStore.getSnapshot);
+-  const startedInitialSearch = useRef(false);
+-  const { state } = snapshot;
+-
+-  useEffect(() => {
+-    if (startedInitialSearch.current) return;
+-    startedInitialSearch.current = true;
+-    void eventStore.searchCurrent('url');
+-  }, []);
++  const search = useSearch();
++  const { state } = search;
+ 
+   return (
+     <main className="search-page" id="main-content">
+@@ -36,45 +28,45 @@ export default function SearchPage() {
+         </nav>
+       </div>
+ 
+-      <QueryBar query={state.query} onSearch={(query, source) => void eventStore.searchFromQuery(query, source)} />
++      <QueryBar query={state.query} historyRevision={search.historyRevision} onSearch={search.searchFromQuery} />
+       <SearchHelp />
+ 
+       <div className="search-summary-row">
+-        <SearchResultCount total={snapshot.total} loading={snapshot.loading} />
+-        <SortControl value={state.sort} onChange={(sort) => void eventStore.setSort(sort)} />
++        <SearchResultCount total={search.total} loading={search.loading} />
++        <SortControl value={state.sort} onChange={search.setSort} />
+       </div>
+-      <ActiveFilterChips filters={state.filters} onRemove={(kind, value) => void eventStore.toggleFilter(kind, value)} />
++      <ActiveFilterChips filters={state.filters} onRemove={search.toggleFilter} />
+ 
+       <div className="search-layout">
+         <aside className="search-filters" aria-label="Filter datasets">
+           <div className="search-filters__heading">
+             <h2>Filters</h2>
+             {state.filters.length > 0 && (
+-              <button type="button" className="clear-filters" onClick={() => void eventStore.clearFilters()}>
++              <button type="button" className="clear-filters" onClick={search.clearFilters}>
+                 Clear all
+               </button>
+             )}
+           </div>
+           <FacetSidebar
+-            facets={snapshot.facets}
++            facets={search.facets}
+             filters={state.filters}
+-            loading={snapshot.loading}
+-            onToggle={(kind, value) => void eventStore.toggleFilter(kind, value)}
++            loading={search.loading}
++            onToggle={search.toggleFilter}
+           />
+         </aside>
+ 
+         <section className="search-results" aria-label="Search results">
+           <div className="search-results__topline">
+-            <span>{snapshot.loading ? 'Updating results' : `${formatNumber(snapshot.total)} results`}</span>
++            <span>{search.loading ? 'Updating results' : `${formatNumber(search.total)} results`}</span>
+             <span className="search-results__page-size">20 per page</span>
+           </div>
+-          <ResultList datasets={snapshot.results} loading={snapshot.loading} error={snapshot.error} query={state.query} />
+-          {snapshot.total > 0 && (
++          <ResultList datasets={search.results} loading={search.loading} error={search.error} query={state.query} />
++          {search.total > 0 && (
+             <Paginator
+               page={state.page}
+               pageSize={state.pageSize}
+-              total={snapshot.total}
+-              onPageChange={(page) => void eventStore.setPage(page)}
++              total={search.total}
++              onPageChange={search.setPage}
+             />
+           )}
+         </section>
+diff --git a/src/pages/search/useSearch.ts b/src/pages/search/useSearch.ts
+new file mode 100644
+index 0000000..d65e91a
+--- /dev/null
++++ b/src/pages/search/useSearch.ts
+@@ -0,0 +1,135 @@
++import { useCallback, useEffect, useRef, useState } from 'react';
++import type { FilterKind, SearchRequest, SortOrder } from '../../api/contract';
++import { FILTER_KINDS, parseFilter, serializeFilter } from '../../api/filterTokens';
++import { searchApi } from '../../api/searchApi';
++import { normalizeLegacySearch, parseSearchState, replaceSearchInHistory, serializeSearchState } from '../../legacy/urlCompat';
++import type { SearchSnapshot, SearchSource, SearchState } from '../../legacy/searchTypes';
++import { trackSearchPerformed } from '../../lib/analytics';
++
++const initialResults: Omit<SearchSnapshot, 'state'> = {
++  results: [],
++  facets: { owner: [], tag: [], domain: [], platform: [], classification: [] },
++  total: 0,
++  loading: true,
++  error: null,
++};
++
++function readLocation(): SearchState {
++  return parseSearchState(window.location.search);
++}
++
++export function useSearch() {
++  const [results, setResults] = useState(initialResults);
++  const [historyRevision, setHistoryRevision] = useState(0);
++  const controller = useRef<AbortController | null>(null);
++  const state = readLocation();
++
++  const searchLocation = useCallback(async (source: SearchSource) => {
++    controller.current?.abort();
++    const requestController = new AbortController();
++    controller.current = requestController;
++    const { signal } = requestController;
++    const request: SearchRequest = readLocation();
++    setResults((previous) => ({ ...previous, loading: true, error: null }));
++    trackSearchPerformed({
++      query: request.query,
++      filterCount: request.filters.length,
++      page: request.page,
++      source,
++    });
++
++    try {
++      const response = await searchApi.search(request, signal);
++      if (signal.aborted) return;
++
++      const selectedGroups = new Set(request.filters.map((filter) => parseFilter(filter)?.kind));
++      const groups = FILTER_KINDS.filter((group) => selectedGroups.has(group));
++      const facetResponses = await Promise.allSettled(groups.map((group) =>
++        searchApi.search({ ...request, excludeFacetGroup: group }, signal),
++      ));
++      if (signal.aborted) return;
++
++      const facets = { ...response.facets };
++      facetResponses.forEach((result, index) => {
++        const group = groups[index];
++        if (result.status === 'fulfilled') facets[group] = result.value.facets[group];
++      });
++      setResults({ results: response.results, total: response.total, facets, loading: false, error: null });
++    } catch (error) {
++      if (signal.aborted) return;
++      setResults((previous) => ({
++        ...previous,
++        loading: false,
++        error: error instanceof Error ? error.message : 'Search could not be completed.',
++      }));
++    }
++  }, []);
++
++  useEffect(() => {
++    function restoreLocation() {
++      const raw = window.location.search.slice(1);
++      const canonical = normalizeLegacySearch(raw);
++      if (raw !== canonical) replaceSearchInHistory(canonical, 'replace');
++      void searchLocation('url');
++    }
++
++    function handlePopState() {
++      setHistoryRevision((revision) => revision + 1);
++      restoreLocation();
++    }
++
++    let mounted = true;
++    // Start after the effect setup so Strict Mode's discarded setup never searches.
++    queueMicrotask(() => {
++      if (mounted && !controller.current) restoreLocation();
++    });
++    window.addEventListener('popstate', handlePopState);
++    return () => {
++      mounted = false;
++      window.removeEventListener('popstate', handlePopState);
++      controller.current?.abort();
++      controller.current = null;
++    };
++  }, [searchLocation]);
++
++  const commit = useCallback((update: (current: SearchState) => SearchState, source: SearchSource) => {
++    const current = readLocation();
++    const next = update(current);
++    if (next === current) return;
++    replaceSearchInHistory(serializeSearchState(next));
++    void searchLocation(source);
++  }, [searchLocation]);
++
++  function searchFromQuery(query: string, source: 'typing' | 'enter') {
++    commit((current) => ({ ...current, query, page: 1 }), source);
++  }
++
++  function toggleFilter(kind: FilterKind, value: string) {
++    const token = serializeFilter(kind, value);
++    commit((current) => ({
++      ...current,
++      filters: current.filters.includes(token)
++        ? current.filters.filter((filter) => filter !== token)
++        : [...current.filters, token],
++      page: 1,
++    }), 'facet');
++  }
++
++  function clearFilters() {
++    commit((current) => current.filters.length ? { ...current, filters: [], page: 1 } : current, 'facet');
++  }
++
++  function setSort(sort: SortOrder) {
++    commit((current) => ({ ...current, sort }), 'facet');
++  }
++
++  function setPage(page: number) {
++    commit((current) => {
++      const lastPage = Math.max(1, Math.ceil(results.total / current.pageSize));
++      const safePage = Math.min(lastPage, Math.max(1, Math.floor(page) || 1));
++      return { ...current, page: safePage };
++    }, 'facet');
++  }
++
++  return { ...results, state, historyRevision, searchFromQuery, toggleFilter, clearFilters, setSort, setPage };
++}
