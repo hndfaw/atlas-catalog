@@ -90,6 +90,13 @@ h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.035em; line-height: 1.
 .result-card__title { color: #0c66e4; font-size: 16px; font-weight: 700; text-decoration: none; }
 .result-card__title:hover { text-decoration: underline; }
 .result-card__description { color: #44546f; font-size: 13px; line-height: 1.45; margin: 8px 0 10px; }
+.search-highlight { background: #fff0b3; border-radius: 2px; color: inherit; font-weight: 700; }
+.search-help { color: #44546f; font-size: 12px; margin: 0 0 16px; max-width: 840px; }
+.search-help summary { color: #0747a6; cursor: pointer; font-weight: 600; }
+.search-help__content { background: #f4f5f7; border-radius: 6px; margin-top: 8px; padding: 12px 16px; }
+.search-help__content p { margin: 0 0 6px; }
+.search-help__content ul { margin: 0; padding-left: 18px; }
+.search-help__content li { padding: 2px 0; }
 .result-card__metadata { align-items: center; color: #626f86; display: flex; flex-wrap: wrap; font-size: 11px; gap: 7px; }
 .owner-badge { align-items: center; display: inline-flex; gap: 6px; }
 .owner-avatar { align-items: center; background: #deebff; border-radius: 50%; color: #0747a6; display: inline-flex; font-size: 10px; font-weight: 700; height: 20px; justify-content: center; width: 20px; }
@@ -179,6 +186,12 @@ h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.035em; line-height: 1.
 .lineage-node { background: #f1f2f4; border: 1px solid #dfe1e6; border-radius: 6px; display: inline-block; font-size: 12px; padding: 12px 14px; }
 .lineage-node--current { background: #deebff; border-color: #85b8ff; color: #0747a6; font-weight: 700; }
 .lineage-path { color: #626f86; font-size: 12px; }
+.lineage-related { background: #fff; border: 1px solid #dfe1e6; border-radius: 7px; list-style: none; margin: 12px 0 0; padding: 0 14px; }
+.lineage-related li { align-items: center; border-bottom: 1px solid #ebecf0; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; padding: 11px 0; }
+.lineage-related li:last-child { border-bottom: 0; }
+.lineage-related a { color: #0747a6; font-size: 12px; font-weight: 600; text-decoration: none; }
+.lineage-related a:hover { text-decoration: underline; }
+.lineage-related span { color: #626f86; font-size: 11px; }
 .lists-page__heading { margin-bottom: 24px; }
 .saved-list-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .saved-list-controls { align-items: end; display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 12px; }
