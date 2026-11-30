@@ -28,7 +28,11 @@ export default function SearchPage() {
           <h1>Search datasets</h1>
           <p className="search-page__intro">Find trusted data across your organization.</p>
         </div>
-        <a className="saved-list-link" href="/lists">Saved lists</a>
+        <nav className="search-page__links" aria-label="Catalog browse">
+          <a className="saved-list-link" href="/lists">Saved lists</a>
+          <a className="saved-list-link" href="/tags">Browse tags</a>
+          <a className="saved-list-link" href="/domains">Browse domains</a>
+        </nav>
       </div>
 
       <QueryBar query={state.query} onSearch={(query, source) => void eventStore.searchFromQuery(query, source)} />

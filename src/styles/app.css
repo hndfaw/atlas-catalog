@@ -48,6 +48,7 @@ h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.035em; line-height: 1.
 .search-page__intro { color: #626f86; margin: 0; }
 .saved-list-link { color: #0c66e4; font-size: 14px; font-weight: 600; text-decoration: none; }
 .saved-list-link:hover { text-decoration: underline; }
+.search-page__links { display: flex; flex-wrap: wrap; gap: 14px; justify-content: end; }
 .query-bar { background: #fff; border: 1px solid #dfe1e6; border-radius: 9px; box-shadow: 0 4px 16px rgb(9 30 66 / 7%); display: flex; gap: 10px; margin-bottom: 16px; max-width: 840px; padding: 7px; }
 .query-bar input { background: transparent; border: 0; flex: 1; min-width: 0; outline: none; padding: 0 12px; }
 .query-bar:focus-within { border-color: #0c66e4; box-shadow: 0 0 0 3px rgb(12 102 228 / 15%); }
@@ -204,6 +205,18 @@ h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.035em; line-height: 1.
 .owner-datasets__heading { align-items: baseline; display: flex; justify-content: space-between; margin-bottom: 16px; }
 .owner-datasets__heading h2 { font-size: 18px; margin: 0; }
 .owner-datasets__heading > span { color: #626f86; font-size: 12px; }
+.facet-index-page, .facet-value-page { margin: 0 auto; max-width: 1180px; padding: 32px clamp(20px, 5vw, 72px) 72px; }
+.facet-index-page h1, .facet-value-page h1 { font-size: clamp(28px, 4vw, 38px); margin: 0 0 10px; }
+.facet-index-page__intro { color: #44546f; font-size: 14px; margin: 0 0 24px; }
+.facet-index-controls { align-items: end; display: flex; flex-wrap: wrap; gap: 14px; margin: 18px 0 14px; }
+.facet-index-controls label { color: #44546f; display: grid; font-size: 12px; gap: 6px; }
+.facet-index-controls input, .facet-index-controls select { background: #fff; border: 1px solid #a5adba; border-radius: 5px; color: #172b4d; min-width: 220px; padding: 9px 10px; }
+.facet-index-page__count, .facet-value-page__count { color: #626f86; font-size: 12px; }
+.facet-index-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); list-style: none; margin: 18px 0 0; padding: 0; }
+.facet-index-grid a { background: #fff; border: 1px solid #dfe1e6; border-radius: 7px; color: #172b4d; display: grid; gap: 12px; padding: 15px; text-decoration: none; }
+.facet-index-grid a:hover, .facet-index-grid a:focus-visible { border-color: #0c66e4; box-shadow: 0 0 0 2px rgb(12 102 228 / 14%); }
+.facet-index-grid strong { color: #626f86; font-size: 11px; font-weight: 500; }
+.facet-value-page h1 span { color: #0747a6; }
 
 @media (max-width: 700px) {
   .dataset-page__heading { align-items: start; flex-direction: column; }
