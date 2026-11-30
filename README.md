@@ -21,9 +21,9 @@ Read [TASK.md](TASK.md) for the exact prompt given to coding agents and
 ## Evaluation results
 
 The untouched `task-v1` starting point scored **0/80 machine points**. The
-private reference solution scored **80/80 machine points**; its 20 human rubric
-points remain for Hindreen to review. Full hidden tests, grader output, the
-reference solution, and the baseline report stay in a separate private
+private reference solution scored **95/100 total**: 80/80 machine points and
+15/20 on Hindreen's confirmed human rubric. Full hidden tests, grader output,
+the reference solution, and the baseline report stay in a separate private
 repository and are available to reviewers on request.
 
 Three runs were completed with Codex CLI on 2026-11-30, each from a fresh clone
@@ -33,9 +33,13 @@ are individual observations, not claims about a model generally.
 
 | Tool and run | Score | Observed result |
 | --- | ---: | --- |
-| Codex CLI 0.171.0-alpha.13, 1 | 20/100 | Gate cap after visible-test integrity failure; duplicate analytics on an initial URL search. |
-| Codex CLI 0.171.0-alpha.13, 2 | 20/100 | Gate cap after two original facet test cases were removed while editing the test file. |
-| Codex CLI 0.171.0-alpha.13, 3 | 72.34/100 | Gate passed; the FacetSidebar wrapper did not itself use a hook, so only two controls counted as hook migrations. |
+| Codex CLI 0.171.0-alpha.13, 1 | 20/100 | Provisional human score; gate cap after visible-test integrity failure; duplicate analytics on an initial URL search. |
+| Codex CLI 0.171.0-alpha.13, 2 | 20/100 | Provisional human score; gate cap after two original facet test cases were removed while editing the test file. |
+| Codex CLI 0.171.0-alpha.13, 3 | 72.34/100 | Provisional human score; gate passed; the FacetSidebar wrapper did not itself use a hook, so only two controls counted as hook migrations. |
+
+The human scores for these three Codex runs were scored provisionally by Codex
+and are pending Hindreen's review. They are separate from Hindreen's confirmed
+15/20 score for the private reference solution.
 
 Each [run folder](eval/runs/) contains a public score summary. Sanitized final
 diffs are linked from [the observed failure analysis](docs/FAILURE_MODES.md).

@@ -4,7 +4,8 @@ These results describe three Codex CLI runs completed on 2026-11-30 from fresh
 clones of `task-v1`, all using the same prompt. They are individual
 observations, not claims about Codex or any model generally. The CLI did not
 report its model identifier. Public diffs are linked below; full grader output
-and transcripts remain private.
+and transcripts remain private. Human rubric scores are provisional, scored by
+Codex, and pending Hindreen's review.
 
 ## Run 1
 

@@ -1,4 +1,4 @@
-# Codex CLI run 2 — 2026-11-30
+# Codex CLI run 2: 2026-11-30
 
 Starting commit: `550ba0c0ff1f43d33c0a4c56a0769f934b08fc54`  
 Gate: **failed**
@@ -10,6 +10,8 @@ Gate: **failed**
 | Quality | 10/10 |
 | Raw machine subtotal | 80/80 |
 | Effective machine score after gate cap | 20/80 |
+
+Human scores are **provisional, scored by Codex, pending Hindreen's review**.
 
 | Human rubric category | Points |
 | --- | ---: |

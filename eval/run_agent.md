@@ -19,8 +19,10 @@ headless executable. The full hidden suite ran once per agent candidate. The
 five-repeat flake calibration was performed separately on the task baseline
 and reference solution. Full transcripts, candidate diffs, grader JSON, run
 metadata, and human review notes are held in the private grader repository.
-Public run folders contain only score summaries; sanitized source diffs are
-published under `eval/diffs/` for the failure analysis.
+Public run folders contain only score summaries. The three Codex diffs already
+published under `eval/diffs/` are retained as requested. Future Gemini runs
+will publish only score summaries and short diff excerpts in
+`docs/FAILURE_MODES.md`; their full diffs remain private.
 
 Human rubric scores were assigned with tool identity visible, so they were not
 blind. Gemini CLI is installed but was not authenticated in this environment;
