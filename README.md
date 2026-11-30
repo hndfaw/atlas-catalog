@@ -15,11 +15,15 @@ public descriptions of the [Polaris Research Engineer role](https://www.google.c
 
 ## Status
 
-This repository is under construction. The exact task prompt, public rubric,
-agent-run results, and failure analysis will be added after the starting
-codebase and private grader are ready. Hidden tests and the reference solution
+The starting codebase and exact task prompt are published here. The public
+rubric, agent-run results, and failure analysis will follow after the private
+grader and reference solution are ready. Hidden tests and the reference solution
 will remain in a separate private repository and can be shared with reviewers
 on request.
+
+## The task
+
+Read [TASK.md](TASK.md) for the prompt given to coding agents.
 
 ## Run locally
 
