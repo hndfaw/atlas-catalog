@@ -21,10 +21,10 @@ Read [TASK.md](TASK.md) for the exact prompt given to coding agents and
 ## Evaluation results
 
 The untouched `task-v1` starting point scored **0/80 machine points**. The
-private reference solution scored **95/100 total**: 80/80 machine points and
-15/20 on Hindreen's confirmed human rubric. Full hidden tests, grader output,
-the reference solution, and the baseline report stay in a separate private
-repository and are available to reviewers on request.
+updated private reference solution scored **80/80 machine points**; its human
+score is pending Hindreen's re-review after the fixes. Full hidden tests,
+grader output, the reference solution, and the baseline report stay in a
+separate private repository and are available to reviewers on request.
 
 Three runs were completed with Codex CLI on 2026-11-30, each from a fresh clone
 of `task-v1` at `550ba0c0ff1f43d33c0a4c56a0769f934b08fc54` and using the same
