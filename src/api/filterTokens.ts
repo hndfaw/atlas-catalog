@@ -7,7 +7,7 @@ export function parseFilter(filter: string): { kind: FilterKind; value: string }
   if (separator < 1) return null;
   const kind = filter.slice(0, separator) as FilterKind;
   const value = filter.slice(separator + 1);
-  if (!FILTER_KINDS.includes(kind) || !value) return null;
+  if (!FILTER_KINDS.includes(kind) || !value.trim()) return null;
   return { kind, value };
 }
 
