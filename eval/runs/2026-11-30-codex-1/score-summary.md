@@ -25,3 +25,16 @@ Human scores are **13/20, Hindreen-confirmed, 2026-11-30**. The review was not b
 **Final score: 20/100.** The gate cap applies.
 
 Observed: Gate cap after test-file moves; duplicate initial URL analytics.
+
+
+## Grader v2 rescore: 2026-12-01
+
+The same saved final diff was reconstructed from task-v1 and rescored with grader v2. The v1 grader JSON remains in the private grader repository unchanged.
+
+| Gate | Structure | Behavior | Quality | Machine | Human | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Pass | 8/8 | 56.00/62 | 10/10 | 74.00/80 | 13/20, Hindreen-confirmed 2026-11-30 | **87.00/100** |
+
+Human rubric reviews were not blind. Test-file move exception applies; initial URL analytics still duplicated.
+
+The full v2 grader report and rescoring metadata remain private.\n
