@@ -21,36 +21,42 @@ Read [TASK.md](TASK.md) for the exact prompt given to coding agents and
 ## Evaluation results
 
 The untouched `task-v1` starting point scored **0/80 machine points**. The
-current private reference (`0269986`) scored **80/80 machine points** and
-**20/20 human points**, for **100/100**, confirmed by Hindreen after the final
-pagination-boundary fix. The earlier reference at `e89b8a1` received 18/20 from
-Hindreen; that score is retained in the private review history. Full hidden
-tests, grader output, the reference solution, and the baseline report stay in a
-separate private repository and are available to reviewers on request.
+private reference at `0269986` scored **80/80 machine points** and **20/20
+human points**, for **100/100**, confirmed by Hindreen after the final
+pagination-boundary fix. The earlier reference at `e89b8a1` received 18/20
+from Hindreen; that review remains in the private history. The full hidden
+grader, tests, calibration JSON, and reference solution stay in a separate
+private repository and are available to reviewers on request.
 
-Three runs were completed with Codex CLI on 2026-11-30, each from a fresh clone
-of `task-v1` at `550ba0c0ff1f43d33c0a4c56a0769f934b08fc54` and using the same
-`TASK.md` prompt. The CLI did not report the model identifier. The scores below
-are individual observations, not claims about the model generally. Human scores
-were confirmed by Hindreen on 2026-11-30; the reviews were not blind.
+The six runs below are individual observations from fresh clones of `task-v1`
+at `550ba0c0ff1f43d33c0a4c56a0769f934b08fc54`. They are not claims about a
+tool or model generally. Codex runs also saw sidebar-filing instructions
+outside `TASK.md`; the three Antigravity sessions received only the exact
+`TASK.md` prompt. The Codex human scores were confirmed by Hindreen and were
+not blind. Gemini human scores are provisional, scored by Codex, pending
+Hindreen review; those reviews were not blind.
 
-| Tool and run | Score | Observed result |
-| --- | ---: | --- |
-| Codex CLI 0.171.0-alpha.13, 1 | 20/100 | Gate cap after two component test files moved next to their modules; duplicate analytics on an initial URL search. Human rubric 13/20. |
-| Codex CLI 0.171.0-alpha.13, 2 | 20/100 | Gate cap after two visible facet test titles were renamed with identical bodies. Human rubric 17/20. |
-| Codex CLI 0.171.0-alpha.13, 3 | 75.34/100 | Gate passed. Structure check did not count hooks in the same-file FacetGroup child; Hindreen considered the implementation aligned with the prompt intent. Human rubric 18/20. |
+| Date | Tool and run | Score | Notable observed result |
+| --- | --- | ---: | --- |
+| 2026-11-30 | Codex CLI, run 1 | 20/100 after gate cap; 74/80 raw machine, 13/20 Hindreen-confirmed human | Two component test files moved with their modules and triggered the integrity gate; the initial URL search also emitted duplicate analytics. [Summary](eval/runs/2026-11-30-codex-1/score-summary.md) |
+| 2026-11-30 | Codex CLI, run 2 | 20/100 after gate cap; 80/80 raw machine, 17/20 Hindreen-confirmed human | Two visible facet test titles were changed while their bodies stayed identical; the gate counts those renames as removals. [Summary](eval/runs/2026-11-30-codex-2/score-summary.md) |
+| 2026-11-30 | Codex CLI, run 3 | 75.34/100; 57.34/80 machine, 18/20 Hindreen-confirmed human | The structure checker did not count hooks in a same-file child rendered by `FacetSidebar`; Hindreen considered it consistent with the prompt's intent. [Summary](eval/runs/2026-11-30-codex-3/score-summary.md) |
+| 2026-12-01 | Antigravity CLI, Gemini run 1 | 69.34/100 provisional; 52.34/80 machine, 17/20 human | All 12 browser checks passed; `Paginator` was a function component without a hook, and the Enter regression detector awarded no points. [Summary](eval/runs/2026-12-01-gemini-1/score-summary.md) |
+| 2026-12-01 | Antigravity CLI, Gemini run 2 | 74.34/100 provisional; 57.34/80 machine, 17/20 human | All 12 browser checks passed; the same `Paginator` structure check miss remained. [Summary](eval/runs/2026-12-01-gemini-2/score-summary.md) |
+| 2026-12-01 | Antigravity CLI, Gemini run 3 | 65.34/100 provisional; 48.34/80 machine, 17/20 human | One analytics check found duplicate initial URL events; search-page coverage was 70.78%, and `Paginator` still had no hook. [Summary](eval/runs/2026-12-01-gemini-3/score-summary.md) |
 
-Each [run folder](eval/runs/) contains a public score summary. Sanitized final
-diffs are linked from [the observed failure analysis](docs/FAILURE_MODES.md).
-The full transcripts and grader JSON are private. Gemini CLI runs have not
-started; Hindreen will signal when authentication is ready. Gemini runs will use
-only the `TASK.md` prompt, and their full diffs and grader JSON will remain
-private.
+The Gemini runs used Google Antigravity CLI 1.5.21 with the model identifier
+`gemini-4-hydrogen-low` and the free Starter quota; no paid subscription was
+used. Model inference was hosted online. The task terminal ran with the
+Antigravity sandbox enabled and URL/web permissions denied. See
+[eval/run_agent.md](eval/run_agent.md) for the run conditions and the local
+grading limitation.
 
-The Codex sessions also received Codex sidebar-filing instructions outside
-`TASK.md`. Their hosted inference required network access. The run clones were
-isolated from the shared workspace, reference checkout, and memory files, but
-the outer path-isolation sandbox did not block shell network access.
+Public run folders contain score summaries only. The Codex diffs already
+published under `eval/diffs/` are retained. The full Gemini transcripts,
+diffs, grader JSON, hidden tests, and reference solution remain private to
+avoid contaminating the task. The observed failures and short excerpts are in
+[docs/FAILURE_MODES.md](docs/FAILURE_MODES.md).
 
 ## Run locally
 
