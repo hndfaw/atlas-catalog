@@ -33,8 +33,9 @@ The six results below are individual observations from fresh clones of task-v1
 at 550ba0c0ff1f43d33c0a4c56a0769f934b08fc54. They are not claims about a
 tool or model generally. V2 re-scored each saved final diff. Codex runs also
 saw sidebar-filing instructions outside TASK.md; the three Antigravity
-sessions received only the exact public TASK.md prompt. All human rubric
-scores were reviewed with tool identity visible, so they were not blind.
+sessions received only the exact public TASK.md prompt. The human scorer was
+the same agent family that ran the Codex runs, with tool identity visible,
+then Hindreen confirmed the scores. The reviews were not independent or blind.
 
 | Date | Tool and run | Grader v1 | Grader v2 | Observed result |
 | --- | --- | ---: | ---: | --- |
@@ -74,7 +75,8 @@ container; these scores are not presented as offline clean-container results.
 See [eval/run_agent.md](eval/run_agent.md) for details.
 
 Public run folders contain score summaries only. The Codex diffs already
-published under eval/diffs/ are retained. The full Gemini transcripts,
+published under eval/diffs/ are retained; they are full agent solutions from
+those runs, not the private reference. The full Gemini transcripts,
 diffs, and grader JSON, along with all hidden tests and the reference solution,
 remain private to avoid contaminating the task. A short reviewer-facing
 [write-up draft](docs/PORTFOLIO_WRITEUP_DRAFT.md) summarizes the task and
@@ -95,5 +97,12 @@ observed outcomes.
 
 ## Run locally
 
-Use Node 20 and npm. Run npm ci then npm run dev. Available checks are npm run
-typecheck, npm run lint, and npm test.\n
+Use Node 20 and npm.
+
+```sh
+npm ci
+npm run dev
+npm run typecheck
+npm run lint
+npm test
+```

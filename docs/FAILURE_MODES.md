@@ -100,4 +100,4 @@ Grading used Node 20.20.2 and Chromium 151.0.7922.34. Docker and Podman were
 unavailable, so grading ran on the Mac host; Chromium required running outside
 the desktop command sandbox. Grading was not verified in a clean,
 network-disabled container. Human reviews were not blind. The full v2 results
-are private beside the original v1 JSON and diffs.\n
+are private beside the original v1 JSON and diffs.

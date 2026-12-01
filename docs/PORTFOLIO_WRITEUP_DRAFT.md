@@ -47,4 +47,4 @@ the results.
 
 Read the [task prompt](../TASK.md), [public rubric](../eval/RUBRIC.md),
 [run summaries](../README.md#evaluation-results), and
-[observed failure modes](FAILURE_MODES.md).\n
+[observed failure modes](FAILURE_MODES.md).

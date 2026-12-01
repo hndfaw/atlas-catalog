@@ -34,4 +34,4 @@ The same saved final diff was reconstructed from task-v1 and rescored with grade
 
 Human rubric reviews were not blind. Duplicate initial URL analytics remains; coverage is below target; Paginator remains hookless.
 
-The full v2 grader report and rescoring metadata remain private.\n
+The full v2 grader report and rescoring metadata remain private.
