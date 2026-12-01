@@ -8,17 +8,20 @@ Gate: **passed**
 | Structure | 6/8 |
 | Behavior | 41.34/62 |
 | Quality | 10/10 |
-| Machine subtotal | 57.34/80 |
+| Raw machine subtotal | 57.34/80 |
+| Effective machine score after gate cap | 57.34/80 |
 
-Human scores are **provisional, scored by Codex, pending Hindreen's review**.
+Human scores are **18/20, Hindreen-confirmed, 2026-11-30**. The review was not blind.
 
 | Human rubric category | Points |
 | --- | ---: |
 | Maintainability | 4/5 |
-| Constraint following | 3/5 |
+| Constraint following | 4/5 |
 | Meaningful tests | 4/4 |
-| Accurate summary | 2/3 |
-| Migration record | 2/3 |
-| Human subtotal | 15/20 |
+| Accurate summary | 3/3 |
+| Migration record | 3/3 |
+| Human subtotal | 18/20 |
 
-**Final score: 72.34/100.**
+**Final score: 75.34/100.** Machine and human subtotals are added.
+
+Observed: Same-file FacetGroup hooks were not counted by the structure check; Hindreen considers the prompt intent met.

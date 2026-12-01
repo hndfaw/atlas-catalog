@@ -12,18 +12,20 @@ file access to the shared workspace, private grader, reference checkout, and
 Codex memory files. The CLI's internal sandbox could not be nested in this
 setup, so it was bypassed. Hosted inference required network, and the outer
 path-isolation profile did not block shell network access; these runs are not
-reported as offline.
+reported as offline. All three Codex sessions also received Codex sidebar-filing
+instructions outside `TASK.md`, so they had additional instruction context.
 
 The private grader ran each final tree under Node 20 with the local Chromium
 headless executable. The full hidden suite ran once per agent candidate. The
-five-repeat flake calibration was performed separately on the task baseline
-and reference solution. Full transcripts, candidate diffs, grader JSON, run
+five-repeat flake calibration was performed separately on the task baseline and
+reference solution. Full transcripts, candidate diffs, grader JSON, run
 metadata, and human review notes are held in the private grader repository.
 Public run folders contain only score summaries. The three Codex diffs already
 published under `eval/diffs/` are retained as requested. Future Gemini runs
-will publish only score summaries and short diff excerpts in
-`docs/FAILURE_MODES.md`; their full diffs remain private.
+will receive only `TASK.md`, and public materials will contain score summaries
+and short diff excerpts; full Gemini diffs and grader JSON will remain private.
 
 Human rubric scores were assigned with tool identity visible, so they were not
-blind. Gemini CLI is installed but was not authenticated in this environment;
-no Gemini login or key setup was attempted.
+blind. Codex scores were confirmed by Hindreen on 2026-11-30. Gemini CLI is
+installed, but Hindreen has not yet confirmed that login is complete; no Gemini
+runs have started.
