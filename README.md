@@ -97,7 +97,7 @@ observed outcomes.
 
 ## Related project
 
-A second portfolio task, a TypeScript retention and purge service called Atlas Retention, is in preparation. A link will be added when it is published.
+A second portfolio task, Atlas Retention, covers a TypeScript retention and purge service. [View Atlas Retention](https://github.com/hndfaw/atlas-retention).
 
 ## Run locally
 
