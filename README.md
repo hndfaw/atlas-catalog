@@ -95,6 +95,10 @@ observed outcomes.
 - Scores need the exact starting commit, tool context, human review status,
   and grader version to be meaningful.
 
+## Related project
+
+[Atlas Ingest](https://github.com/hndfaw/atlas-ingest) is the fictional backend companion, focused on retention policies, audit-safe purging, and a generated TypeScript API client. See the [combined Polaris portfolio write-up](docs/POLARIS_PORTFOLIO.md).
+
 ## Run locally
 
 Use Node 20 and npm.
