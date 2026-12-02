@@ -97,7 +97,7 @@ observed outcomes.
 
 ## Related project
 
-[Atlas Ingest](https://github.com/hndfaw/atlas-ingest) is the fictional backend companion, focused on retention policies, audit-safe purging, and a generated TypeScript API client. See the [combined Polaris portfolio write-up](docs/POLARIS_PORTFOLIO.md).
+A second portfolio task, a TypeScript retention and purge service called Atlas Retention, is in preparation. A link will be added when it is published.
 
 ## Run locally
 
